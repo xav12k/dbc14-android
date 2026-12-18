@@ -249,7 +249,7 @@ public class LauncherActivity extends Activity {
         fileButtons2.addView(button("Copy an .iso into the app…", v -> pick(REQ_ISO, false)));
         files.addView(fileButtons2);
         files.addView(text("Use your own Don Bradman Cricket 14 Xbox 360 game: a disc image (.iso) or an unpacked game folder (the one "
-                + "with default.xex), played where it is. Then add Title Update 4 (the tu00000004_00000000 file) and any DLC. "
+                + "with default.xex), played where it is. Then add any title update or DLC if you have one. "
                 + "\"Copy an .iso into the app\" is for phones that block reading the game in place (about 8 GB).", 13, DIM));
         packageList = new LinearLayout(this);
         packageList.setOrientation(LinearLayout.VERTICAL);
@@ -455,13 +455,13 @@ public class LauncherActivity extends Activity {
     private void refresh() {
         File game = gameRoot();
         boolean base = game != null;
-        boolean tu = GameFiles.titleUpdatePresent() || (game != null && game.isDirectory() && new File(game, "default.xexp").isFile());
+        boolean tu = true;  // a title update is optional for this game
         StringBuilder sb = new StringBuilder();
         sb.append(base ? "✔ Game: " + game.getAbsolutePath() : "✘ No game yet — choose your disc image or game folder");
         if (base && !hasAllFiles() && !game.getAbsolutePath().startsWith(root.getAbsolutePath()))
             sb.append("\n✘ Allow \"All files access\" for Don Bradman Cricket 14 (choose the game again to be asked)");
         sb.append("\n");
-        sb.append(tu ? "✔ Title Update 4" : "✘ Title Update 4 missing — add the title update file");
+        sb.append(GameFiles.titleUpdatePresent() ? "✔ Title update added (optional)" : "Title update: not needed");
         int dlc = GameFiles.dlcCount();
         if (dlc > 0) sb.append("\nDLC packs: ").append(dlc);
         statusText.setText(sb.toString());
@@ -508,7 +508,7 @@ public class LauncherActivity extends Activity {
 
     private boolean gameReady() {
         File g = gameRoot();
-        return g != null && (GameFiles.titleUpdatePresent() || (g.isDirectory() && new File(g, "default.xexp").isFile()));
+        return g != null;
     }
 
     // ------------------------------------------------------------------------------------------ the game's location
@@ -629,7 +629,7 @@ public class LauncherActivity extends Activity {
         }
         String note = GameFiles.titleUpdatePresent() ? "\nTitle Update 4 found and added." : "";
         if (folder && new File(f, "default.xexp").isFile()) note = "\nTitle update (default.xexp) found next to it.";
-        else if (note.isEmpty()) note = "\nNow add Title Update 4 with \"Add title update or DLC…\".";
+        
         toastDialog("Game: " + f.getAbsolutePath() + note);
         refresh();
     }

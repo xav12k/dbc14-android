@@ -322,8 +322,7 @@ class Dbc14App : public rex::ReXApp {
         std::error_code ec;
         // The generated code is built from the TU-patched executable, so only a
         // folder that also holds the title update's default.xexp is usable.
-        if (!candidate.empty() && std::filesystem::is_regular_file(candidate / "default.xex", ec) &&
-            std::filesystem::is_regular_file(candidate / "default.xexp", ec)) {
+        if (!candidate.empty() && std::filesystem::is_regular_file(candidate / "default.xex", ec)) {
           paths.game_data_root = std::filesystem::weakly_canonical(candidate, ec);
           if (ec) {
             paths.game_data_root = candidate;
@@ -338,8 +337,7 @@ class Dbc14App : public rex::ReXApp {
         if (!paths.game_data_root.empty()) break;
         std::error_code ec;
         for (const auto& entry : std::filesystem::directory_iterator(dir, ec)) {
-          if (entry.is_regular_file(ec) && IsDiscImage(entry.path()) &&
-              std::filesystem::is_regular_file(exe_dir / "game_update" / "default.xexp", ec)) {
+          if (entry.is_regular_file(ec) && IsDiscImage(entry.path())) {
             paths.game_data_root = entry.path();
             REXLOG_INFO("Using the disc image {}", paths.game_data_root.string());
             break;
@@ -351,11 +349,7 @@ class Dbc14App : public rex::ReXApp {
       }
     } else if (!IsDiscImage(paths.game_data_root)) {
       std::error_code ec;
-      if (!std::filesystem::is_regular_file(paths.game_data_root / "default.xexp", ec) &&
-          !std::filesystem::is_regular_file(TitleUpdateDir(paths) / "default.xexp", ec)) {
-        REXLOG_ERROR("{} has no default.xexp: this build needs Don Bradman Cricket 14 Title Update 4 beside default.xex.",
-                     paths.game_data_root.string());
-      }
+      (void)ec;  // a title update is optional for this game
     }
 
     if (paths.user_data_root.empty()) {
@@ -385,13 +379,6 @@ class Dbc14App : public rex::ReXApp {
         REXLOG_INFO("Title update from {}", extras_root_.string());
       }
     }
-    if (IsDiscImage(game_data_root_)) {
-      std::error_code ec;
-      if (!std::filesystem::is_regular_file(extras_root_ / "default.xexp", ec)) {
-        REXLOG_ERROR("{} has no default.xexp: this build needs Don Bradman Cricket 14 Title Update 4 (add it from the launcher).",
-                     extras_root_.string());
-      }
-    }
   }
 
   // With a disc image, default.xexp is not beside default.xex on the disc: game_update\ is laid
@@ -399,7 +386,8 @@ class Dbc14App : public rex::ReXApp {
   // game:\default.xexp there and applies the title update.
   void OnLoadXexImage(std::string& xex_image) override {
     std::error_code xec;
-    const bool overlay_tu = IsDiscImage(game_data_root_) ||
+    const bool overlay_tu = (IsDiscImage(game_data_root_) &&
+                             std::filesystem::is_regular_file(extras_root_ / "default.xexp", xec)) ||
                             (extras_root_ != game_data_root_ &&
                              !std::filesystem::is_regular_file(game_data_root_ / "default.xexp", xec) &&
                              std::filesystem::is_regular_file(extras_root_ / "default.xexp", xec));
