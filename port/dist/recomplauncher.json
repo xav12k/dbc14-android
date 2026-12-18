@@ -1,0 +1,8 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "iMrBurn/dbc14-pc",
+  "start": {
+    "program": ["Don Bradman Cricket 14 Launcher.exe"]
+  }
+}

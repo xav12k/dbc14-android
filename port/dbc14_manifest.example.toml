@@ -1,0 +1,12 @@
+# Copy this file to dbc14_manifest.toml and edit paths for your local game dump.
+# The game folder must hold Title Update 4's default.xexp beside default.xex.
+
+[project]
+name = "dbc14"
+sdk_version = "0.10.0"
+game_root = "assets"
+
+[entrypoint]
+file_path = "assets/default.xex"
+out_directory_path = "generated/default"
+includes = ["dbc14_config.toml"]

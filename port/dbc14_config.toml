@@ -1,0 +1,23 @@
+[functions]
+0x827DAD84 = {}  # tail-call target
+0x827DAD98 = {}  # tail-call target
+0x827DADE0 = {}  # tail-call target
+0x827DADE8 = {}  # tail-call target
+0x827DADEC = {}  # tail-call target
+0x827DADF8 = {}  # tail-call target
+0x828EE11C = {}  # tail-call target
+0x828FBCF8 = {}  # tail-call target
+0x828FBD70 = {}  # tail-call target
+0x828FBE20 = {}  # tail-call target
+0x828FBE30 = {}  # tail-call target
+0x828FBE40 = {}  # tail-call target
+0x828FBE50 = {}  # tail-call target
+0x829093F8 = {}  # tail-call target
+0x8290F174 = {}  # tail-call target
+0x8290F28C = {}  # tail-call target
+0x82C751B0 = {}  # tail-call target
+0x82C76E28 = {}  # tail-call target
+0x82C78160 = {}  # tail-call target
+0x827DBD48 = {}  # tail-call target
+0x827DBE18 = {}  # tail-call target
+0x827DBCD8 = {}  # tail-call target

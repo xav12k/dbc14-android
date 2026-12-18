@@ -1,0 +1,104 @@
+// dbc14 Android - renderer settings. All of them come from the WWE 2K14 port (Jarrodfeng/wwe2k14-recomp, BSD
+// 3-Clause): its Android defaults (src/wwe2k14_app.h, Session 63-95) and its NATIVE renderer's list
+// (src/gfx_settings.h NativeRendererFlags). They are SDK settings (Jarrod's SDK patches), not tied to WWE 2K14's code.
+//
+//   --dbc14_renderer=1   NATIVE (default): Jarrod's native renderer - truth frames without EDRAM, the host render-target
+//                          path (Adreno has no fragment shader interlock), lean draws, direct resolves / texture loads.
+//   --dbc14_renderer=0   STANDARD: the SDK's Xenos emulation with only the phone basics (the safe fallback).
+//
+// Left out of the NATIVE list (WWE 2K14 content or its TRUE NATIVE renderer, which hooks 2K14's own D3D functions):
+//   gpu_native_shader_swap: 2K14 post-effect shader copies (2K14 shader hashes)
+//   gpu_native_owned_frame: needs TRUE NATIVE (2K14 d3d_owned, game-specific)
+//   gpu_scene_crowd_cull: 2K14 crowd scene data
+//   gpu_scene_crowd_thin: 2K14 crowd scene data
+// Don Bradman Cricket 14's own settings (the PC port's dbc14.toml; a config file beside the exe is not read on Android) are set
+// for both. A setting given on the command line (the launcher's extra arguments) always wins.
+#pragma once
+
+#include <rex/cvar.h>
+#include <rex/logging.h>
+
+#include <string>
+#include <utility>
+#include <vector>
+
+REXCVAR_DEFINE_INT32(dbc14_renderer, 1, "dbc14", "Android renderer: 1 NATIVE (WWE 2K14 port's), 0 STANDARD").range(0, 1);
+
+namespace dbc14::gpu_profile {
+
+using KV = std::pair<const char*, const char*>;
+
+// The WWE 2K14 port's NATIVE renderer list (gfx_settings.h NativeRendererFlags), minus the items above.
+inline const std::vector<KV>& NativeFlags() {
+  static const std::vector<KV> f = {
+      KV{"gpu_native", "2"}, KV{"gpu_fast_clear", "true"},
+      KV{"gpu_native_truth", "true"}, KV{"gpu_native_half2_skip_gpr_draws", "true"},
+      KV{"gpu_native_half2", "2"}, KV{"gpu_native_lean_draws", "true"},
+      KV{"gpu_native_trust_geometry_pages", "true"}, KV{"gpu_native_truth_skip_writeback", "true"},
+      KV{"vulkan_merge_adjacent_barriers", "true"}, KV{"gpu_native_gpu_timers", "false"},
+      KV{"gpu_native_truth_direct_resolve_scaled", "true"}, KV{"gpu_native_truth_fill_direct", "true"},
+      KV{"vulkan_texture_load_direct_unscaled", "true"}, KV{"vulkan_texture_load_direct_unscaled_any_page", "true"},
+      KV{"gpu_native_truth_direct_resolve_scaled_full", "true"}, KV{"gpu_native_truth_direct_resolve_scaled_texture", "true"},
+      KV{"gpu_native_truth_defer_dest_use", "true"}, KV{"gpu_native_truth_texture_fill_scaled", "true"},
+      KV{"gpu_native_truth_texture_fill_scaled_kinds", "32"}, KV{"gpu_native_truth_batch_resolves", "true"},
+      KV{"gpu_native_truth_batch_rename", "true"}, KV{"gpu_native_truth_lazy_pass_deps", "true"},
+      KV{"gpu_native_truth_lazy_pass_style", "1"}, KV{"gpu_native_truth_rename_depth", "true"},
+      KV{"vulkan_texture_sample_written_early", "true"}, KV{"gpu_native_lean_benign_writes", "true"},
+      KV{"gpu_native_truth_skip_writeback_scaled", "true"}, KV{"gpu_native_truth_defer_dest_use_scaled", "true"},
+      KV{"gpu_native_truth_batch_fills", "true"}, KV{"gpu_native_truth_direct_resolve_scaled_full_texture", "true"},
+      KV{"gpu_native_truth_direct_resolve_full_1x", "true"}, KV{"vulkan_texture_native_storage_small", "true"},
+      KV{"gpu_native_truth_fill_direct_small", "true"}, KV{"gpu_native_truth_fill_direct_depth", "true"},
+      KV{"gpu_native_truth_direct_resolve_depth", "true"}, KV{"gpu_native_truth_direct_resolve_scaled_small", "true"},
+      KV{"vulkan_uniform_pool_device_local", "true"}, KV{"vulkan_device_local_upload_min_heap_mb", "128"},
+      KV{"gpu_native_truth_host_rt", "true"}, KV{"gpu_native_truth_pass_dont_care", "true"},
+      KV{"gpu_native_truth_color_none", "true"}, KV{"gpu_native_vertex_endian_spec", "true"},
+      KV{"gpu_native_ps_texture_spec", "true"}, KV{"gpu_native_ps_mul_mode", "2"},
+      KV{"gpu_native_ps_implicit_lod", "true"}, KV{"gpu_native_fma", "3"},
+      KV{"gpu_native_truth_drop_dead_resolves", "1"}, KV{"gpu_native_vs_mul_mode", "1"},
+      KV{"gpu_native_vs_mul_fetch_finite", "true"}, KV{"gpu_native_ps_epilogue_spec", "true"},
+      KV{"gpu_native_truth_skip_restores", "true"}, KV{"gpu_native_truth_skip_repeat_resolves", "true"},
+      KV{"gpu_native_truth_fill_rename_check", "true"},
+  };
+  return f;
+}
+
+inline void Apply() {
+  const int renderer = REXCVAR_GET(dbc14_renderer);
+  std::vector<KV> set = {
+      // Don Bradman Cricket 14 (PC port): must stay false (true showed stale textures); shaders compiled in the background; the
+      // alpha test's tolerance.
+      KV{"gpu_allow_invalid_fetch_constants", "false"}, KV{"async_shader_compilation", "true"},
+      KV{"use_fuzzy_alpha_epsilon", "true"},
+      // WWE 2K14 Android (wwe2k14_app.h): 720p unless the launcher picks more; Mali drivers have no vertex shader stores,
+      // no line / point fill and (some) no geometry shader, none needed by the game.
+      KV{"resolution_scale", "1"},
+      KV{"vulkan_require_vertex_pipeline_stores_and_atomics", "false"}, KV{"vulkan_require_fill_mode_non_solid", "false"},
+      KV{"vulkan_require_geometry_shader", "false"},
+      // WWE 2K14 Session 74: resolves read back in one batch, small one-off copies (16 KB cube faces) on their own.
+      KV{"readback_resolve_batch", "true"}, KV{"readback_resolve_batch_min_bytes", "16385"},
+      // Less log writing: the native renderer reports every 60 frames otherwise.
+      KV{"gpu_native_report_frames", "1800"},
+  };
+  if (renderer == 1) {
+    const auto& n = NativeFlags();
+    set.insert(set.end(), n.begin(), n.end());
+  }
+  int applied = 0;
+  std::string failed, kept;
+  for (const auto& [name, value] : set) {
+    if (rex::cvar::GetFlagSource(name) != rex::cvar::Source::kDefault) {
+      kept += std::string(" ") + name;  // set on the command line: left alone
+    } else if (rex::cvar::SetFlagByName(name, value)) {
+      ++applied;
+    } else {
+      failed += std::string(" ") + name;  // not a setting of this SDK build
+    }
+  }
+  if (!failed.empty()) REXLOG_WARN("[dbc14][gpu] not applied (unknown or rejected):{}", failed);
+  if (!kept.empty()) REXLOG_INFO("[dbc14][gpu] left as set on the command line:{}", kept);
+  REXLOG_INFO("[dbc14][gpu] renderer {}: {} settings applied; gpu_native={} truth={} host_rt={}",
+              renderer == 1 ? "NATIVE (WWE 2K14 port)" : "STANDARD", applied, rex::cvar::GetFlagByName("gpu_native"),
+              rex::cvar::GetFlagByName("gpu_native_truth"), rex::cvar::GetFlagByName("gpu_native_truth_host_rt"));
+}
+
+}  // namespace dbc14::gpu_profile
