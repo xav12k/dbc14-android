@@ -8,6 +8,8 @@
 #include <cctype>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <string>
 #include <system_error>
 #include <thread>
 
@@ -117,6 +119,7 @@ class Dbc14App : public rex::ReXApp {
 #if defined(__ANDROID__)
     dbc14::perf::PlaceOnBigCores();
     dbc14::perf::StartThreadPlacer();
+    ApplyTuDebugFile();  // TU_DEBUG from tu_debug.txt, before the driver loads
     dbc14::android_driver::Install();  // custom Vulkan driver (Turnip) when the launcher chose one
     if (!config.graphics) {
       config.graphics = rex::system::LoadGpuPlugin(config.gpu_plugin, "vulkan");
@@ -234,6 +237,27 @@ class Dbc14App : public rex::ReXApp {
     }
     return true;
   }
+#if defined(__ANDROID__)
+  // Adreno (Turnip) driver options from a text file: put e.g. "sysmem" (or "gmem") in tu_debug.txt in the app's
+  // files folder. Some phones show picture corruption or hangs in one render mode and not the other. Idea from
+  // SansNope/UnleashedRecomp-Android (GPL-3.0). The file's first line becomes TU_DEBUG before the driver loads.
+  static void ApplyTuDebugFile() {
+    std::error_code ec;
+    const auto file = AppFolder() / "tu_debug.txt";
+    if (!std::filesystem::is_regular_file(file, ec)) return;
+    std::ifstream in(file);
+    std::string line;
+    std::getline(in, line);
+    while (!line.empty() && std::isspace(static_cast<unsigned char>(line.back()))) line.pop_back();
+    size_t start = 0;
+    while (start < line.size() && std::isspace(static_cast<unsigned char>(line[start]))) ++start;
+    line.erase(0, start);
+    if (line.empty()) return;
+    setenv("TU_DEBUG", line.c_str(), 1);
+    REXLOG_INFO("TU_DEBUG set from tu_debug.txt: {}", line);
+  }
+#endif
+
   static void FixCvarPath(std::filesystem::path& p, const char* cvar_name) {
     std::string v = rex::cvar::GetFlagByName(cvar_name);
     if (v.size() >= 2 && v.front() == '"' && v.back() == '"') v = v.substr(1, v.size() - 2);
