@@ -122,8 +122,11 @@ jobs:
       - name: The generated code (made by `rexglue codegen`, kept on its own branch)
         uses: actions/checkout@v4
         with:
+          repository: xav12k/dbc14-recomp
+          token: ${{ secrets.GEN_TOKEN }}
           ref: generated
           path: port/generated/default
+          persist-credentials: false
 
       - name: Cache key for the SDK build
         id: key
@@ -157,13 +160,6 @@ jobs:
           echo "ANDROID_HOME=$ANDROID_HOME" >> "$GITHUB_ENV"
           cmake --version
 
-      - name: Restore ccache
-        uses: actions/cache/restore@v4
-        with:
-          path: .ccache
-          key: ccache-game-${{ github.run_id }}
-          restore-keys: ccache-game-
-
       - name: libadrenotools (loads custom Vulkan drivers)
         run: git clone --recursive --depth 1 https://github.com/bylaws/libadrenotools port/thirdparty/libadrenotools
 
@@ -171,39 +167,30 @@ jobs:
         timeout-minutes: 330
         run: |
           mkdir -p out/android
-          tools/android/build_game.sh 2>&1 | tee out/android/game-build.log
-
-      - name: Save ccache
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: .ccache
-          key: ccache-game-${{ github.run_id }}
+          CCACHE=0 tools/android/build_game.sh > out/android/game-build.log 2>&1 || { echo "Game build failed (log sent to the private repo)"; exit 1; }
 
       - name: Package and sign the APK
         run: |
           BASE_VERSION="$(tr -d '[:space:]' < android/VERSION)"
           export VERSION_NAME="${BASE_VERSION}-${{ github.run_number }}"
           export VERSION_CODE="${{ github.run_number }}"
-          tools/android/build_apk.sh 2>&1 | tee out/android/apk-build.log
-
-      - name: Keep the logs
-        if: always()
-        continue-on-error: true  # the artifact storage quota can be full; that must not block publishing the APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: game-build-logs
-          path: out/android/*.log
-          if-no-files-found: ignore
-          retention-days: 7
+          tools/android/build_apk.sh > out/android/apk-build.log 2>&1 || { echo "APK step failed (log sent to the private repo)"; exit 1; }
 
       - name: Publish the APK (pre-release "dev-latest" / "dev-latest-original")
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.GEN_TOKEN }}
         run: |
           TAG=dev-latest
           TITLE="Don Bradman Cricket 14 Android dev build ${{ github.run_number }}"
-          NOTE="Test build ${{ github.run_number }} of commit ${GITHUB_SHA::7}. Needs Don Bradman Cricket 14 with Title Update 4 (default.xexp). Install over the previous one; the signing key is the same."
-          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
-          gh release create "$TAG" out/android/apk/dbc14-android.apk \
-            --prerelease --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTE"
+          NOTE="Test build ${{ github.run_number }} of commit ${GITHUB_SHA::7}. Needs Don Bradman Cricket 14. Install over the previous one; the signing key is the same."
+          gh release delete "$TAG" --repo xav12k/dbc14-recomp --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$TAG" out/android/apk/dbc14-android.apk --repo xav12k/dbc14-recomp \
+            --prerelease --target generated --title "$TITLE" --notes "$NOTE"
+
+      - name: Send the build logs to the private repo
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GEN_TOKEN }}
+        run: |
+          gh release delete build-logs --repo xav12k/dbc14-recomp --yes --cleanup-tag 2>/dev/null || true
+          gh release create build-logs out/android/*.log --repo xav12k/dbc14-recomp --prerelease --target generated --title "Build logs ${{ github.run_number }}" --notes "Run ${{ github.run_number }}"
