@@ -25,7 +25,7 @@ configure_file("${CMAKE_CURRENT_SOURCE_DIR}/gamecontrollerdb.txt"
 # Sources
 set(DBC14_SOURCES
     src/main.cpp
-    src/quit_entry.cpp
+    src/dbc14_stubs.cpp
 )
 
 if(WIN32)
@@ -56,7 +56,6 @@ if(DBC14_NATIVE_RENDERER)
     add_executable(dbc14_native WIN32
         src/main.cpp
         src/crash_report.cpp
-        src/quit_entry.cpp
         res/dbc14.rc
         res/utf8.manifest)
     dbc14_add_native_renderer(dbc14_native)
