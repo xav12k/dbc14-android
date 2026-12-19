@@ -39,6 +39,7 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -583,8 +584,54 @@ public class LauncherActivity extends Activity {
         }
     }
 
+    /** For pickers that answer with an opaque id ("msf:123", from "Recent"/"Downloads"): the file's real path, found by its _data
+     *  column, or by looking for a file with the same name and size on the phone's storage. */
+    private String resolveByQuery(Uri uri) {
+        String name = null;
+        long size = -1;
+        try (android.database.Cursor c = getContentResolver().query(uri, null, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                int i = c.getColumnIndex("_data");
+                if (i >= 0) {
+                    String d = c.getString(i);
+                    if (d != null && new File(d).isFile()) return d;
+                }
+                i = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                if (i >= 0) name = c.getString(i);
+                i = c.getColumnIndex(android.provider.OpenableColumns.SIZE);
+                if (i >= 0 && !c.isNull(i)) size = c.getLong(i);
+            }
+        } catch (Exception ignored) {
+        }
+        if (name == null) return null;
+        List<File> roots = new ArrayList<>();
+        roots.add(new File("/storage/emulated/0"));
+        File[] vols = new File("/storage").listFiles();
+        if (vols != null) for (File v : vols) if (!v.getName().equals("emulated") && !v.getName().equals("self") && v.isDirectory()) roots.add(v);
+        ArrayDeque<Object[]> q = new ArrayDeque<>();
+        for (File r : roots) q.add(new Object[] {r, 0});
+        int visited = 0;
+        while (!q.isEmpty() && visited++ < 20000) {
+            Object[] e = q.poll();
+            File[] list = ((File) e[0]).listFiles();
+            if (list == null) continue;
+            for (File f : list) {
+                if (f.isFile()) {
+                    if (f.getName().equals(name) && (size < 0 || f.length() == size)) return f.getAbsolutePath();
+                } else if ((int) e[1] < 4 && f.isDirectory() && !f.getName().equals("Android")) {
+                    q.add(new Object[] {f, (int) e[1] + 1});
+                }
+            }
+        }
+        return null;
+    }
+
     private void useGamePath(Uri uri, boolean folder) {
         String p = uriToPath(uri, folder);
+        if (!folder && (p == null || !new File(p).isFile())) {
+            String found = resolveByQuery(uri);
+            if (found != null) p = found;
+        }
         if (p == null) {
             toastDialog("Couldn't use that location. Pick it from the phone's storage (Internal storage > ...), "
                     + "not from \"Recent\" or \"Downloads\".");
