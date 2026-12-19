@@ -32,6 +32,8 @@ final class GameFiles {
     static final String GAME_DIR = "Don Bradman Cricket 14";
     /** Don Bradman Cricket 14's Xbox 360 title id (its DLC folder on a console is 545408B6\00000002). */
     static final int TITLE_ID = 0x545408B6;
+    /** The same game's other release (Home Entertainment Suppliers, Australia): its title update is accepted too. */
+    static final int TITLE_ID_AU = 0x484507D8;
     static final int TYPE_DLC = 0x00000002, TYPE_TITLE_UPDATE = 0x000B0000;
 
     private static File root;
@@ -226,7 +228,7 @@ final class GameFiles {
     static String importPackage(File copy) {
         Package p = inspect(copy);
         if (p == null) return "not an Xbox 360 package (title update or DLC).";
-        if (p.titleId != TITLE_ID)
+        if (p.titleId != TITLE_ID && !(p.type == TYPE_TITLE_UPDATE && p.titleId == TITLE_ID_AU))
             return String.format(Locale.ROOT, "made for another game (title id %08X; Don Bradman Cricket 14 is %08X).", p.titleId, TITLE_ID);
         if (p.type != TYPE_TITLE_UPDATE && p.type != TYPE_DLC)
             return String.format(Locale.ROOT, "not a title update or DLC (content type %08X).", p.type);
