@@ -13,6 +13,7 @@ grep -oE "^0x[0-9A-Fa-f]{8}" "$C" | cut -c3- | tr a-f A-F >> "$S"
 {
   grep -oE "scan\] (candidate|lone) 0x[0-9A-F]{8}" "$L" | awk '{print substr($3,3)}' | sort -u | grep -vxFf "$S"
   grep -oE "guest address 0x[0-9A-F]{8}" "$L" | awk '{print substr($3,3)}'
+  grep -oE "No function registered at [0-9A-Fa-f]{8}" "$L" | awk '{print toupper($5)}'
 } | sort -u | grep -vxFf <(grep -oE "^0x[0-9A-Fa-f]{8}" "$C" | cut -c3- | tr a-f A-F) | while read h; do
   echo "0x$h = {}  # runtime-found" >> "$C"
 done
