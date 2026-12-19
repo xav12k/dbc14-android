@@ -70,4 +70,32 @@ inline void ScanForUnregisteredFunctionPointers(rex::Runtime* runtime, const rex
   if (n > max_logged) REXLOG_INFO("[dbc14][scan] ... {} more not logged", n - max_logged);
 }
 
+// Second scan: code that follows a function terminator (blr / bctr) but isn't a registered function. In a
+// threaded interpreter the handlers are reached through a table built at run time, so they never show up as
+// pointers in the data and are only found one at a time ("invalid or unregistered function"). Every handler
+// ends in bctr/blr, so the next word after one is the start of the next handler. Targets that are really labels
+// inside a generated function are filtered out offline (tools/phone/addfuncs.sh). Logged as "candidate".
+inline void ScanCodeAfterTerminators(rex::Runtime* runtime, const rex::PPCImageInfo& image) {
+  auto* memory = runtime->memory();
+  auto* dispatcher = runtime->function_dispatcher();
+  const uint32_t code_begin = image.code_base;
+  const uint32_t code_end = image.code_base + image.code_size;
+  auto read_be32 = [&](uint32_t guest) {
+    const uint8_t* p = memory->TranslateVirtual<const uint8_t*>(guest);
+    return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | uint32_t(p[3]);
+  };
+  size_t n = 0;
+  for (uint32_t addr = code_begin; addr + 8 <= code_end; addr += 4) {
+    uint32_t w = read_be32(addr);
+    if (w != 0x4E800020u && w != 0x4E800420u) continue;  // blr, bctr
+    uint32_t next = addr + 4;
+    uint32_t nw = read_be32(next);
+    if (nw == 0 || nw == 0x60000000u || nw == 0x7FE00008u) continue;  // padding / trap
+    if (dispatcher->GetFunction(next) != nullptr) continue;
+    REXLOG_INFO("[dbc14][scan] candidate 0x{:08X} (follows terminator at 0x{:08X})", next, addr);
+    ++n;
+  }
+  REXLOG_INFO("[dbc14][scan] code after terminators not registered: {}", n);
+}
+
 }  // namespace dbc14
