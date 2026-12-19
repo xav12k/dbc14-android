@@ -215,7 +215,7 @@ class Dbc14App : public rex::ReXApp {
   void OnPreLaunchModule() override {
     // Logs every pointer in the game's data into code no function covers ("[dbc14][scan] ..."): each one ends the
     // game with "Call to invalid or unregistered function" otherwise (see BUILD.md).
-    dbc14::ScanForUnregisteredFunctionPointers(runtime(), PPCImageConfig, 5000);
+    dbc14::ScanForUnregisteredFunctionPointers(runtime(), PPCImageConfig, 1000000);
     dbc14::dlc::Sync(user_data_root());
     dbc14::dlc::MountCache(user_data_root());
     dbc14::dlc::ApplyTitleUpdateVersion();
