@@ -1,0 +1,92 @@
+# Don Bradman Cricket 14 for Android (PC version): the GALVAN app on FPWW's runtime (32-bit x86, Direct3D 9 through DXVK).
+# Every push to main: a test build (a pre-release, which the app's update check does not offer).
+# "Run workflow" with release on: the same build as a full release "v<version>", which every installed app offers as an update.
+# No game content is built in: players use their own copy of the game.
+name: Build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish as a release: players' apps offer it as an update"
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: build
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/audit_clean_tree.py
+      - name: Tools
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ninja-build > /dev/null
+          echo "NDK=$ANDROID_NDK_LATEST_HOME" >> $GITHUB_ENV
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null || true
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/cache@v4
+        with:
+          path: private/android
+          key: libs-${{ hashFiles('tools/build_libs.sh', 'gfx/**') }}
+      - name: Runtime, SDL3, DXVK, libadrenotools
+        run: |
+          # the runtime is always built again (only the fetched sources are kept in the cache)
+          rm -rf private/android/rt
+          sh tools/build_libs.sh out
+          sh tools/link_game.sh out none so/lib
+          [ "$(stat -c %s so/lib/libmain.so)" -lt 12000000 ] || { echo "libmain.so is too large: game code inside?"; exit 1; }
+      - name: Turnip (Mesa's Vulkan driver for Adreno, MIT), our own build in the GALVAN port's releases
+        run: |
+          curl -fsSL -o so/lib/libvulkan_freedreno.so https://github.com/xav12k/galvan-port-3/releases/download/turnip-80b500ce96-2/libvulkan_turnip.so
+          echo "1163a05eac2e37f592d5719b847a36daa295cced226b0245a90e3bc0cdc5d7f7  so/lib/libvulkan_freedreno.so" | sha256sum -c -
+      - name: APK
+        env:
+          KEY_B64: ${{ secrets.WD_KEYSTORE_B64 }}
+          KEY_PASS: ${{ secrets.WD_KEYSTORE_PASSWORD }}
+        run: |
+          J=android/app/src/main/jniLibs/arm64-v8a; mkdir -p $J; cp so/lib/*.so $J/; ls -la $J
+          if [ -n "$KEY_B64" ] && [ -n "$KEY_PASS" ]; then
+            printf '%s' "$KEY_B64" | tr -d ' \r\n' | base64 -d > $RUNNER_TEMP/dbc14.p12
+            PASS=$(printf '%s' "$KEY_PASS" | tr -d '\r\n'); echo "::add-mask::$PASS"
+            export WD_KEYSTORE=$RUNNER_TEMP/dbc14.p12 WD_KEYSTORE_PASSWORD="$PASS" WD_KEY_PASSWORD="$PASS" WD_KEY_ALIAS=dbc14
+            echo "SIGNED=1" >> $GITHUB_ENV
+          else
+            echo "SIGNED=0" >> $GITHUB_ENV
+            echo "::warning::No permanent signing key in the secrets: this APK carries a throw-away key."
+          fi
+          cd android && chmod +x gradlew && ./gradlew --no-daemon -q assembleRelease
+          rm -f $RUNNER_TEMP/dbc14.p12
+      - name: Check
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          unzip -l $APK | grep -E "lib/arm64-v8a/lib(main|SDL3|dxvk_d3d9|vulkan_freedreno)\.so" | wc -l | grep -qx 4 || { unzip -l $APK; echo "libraries missing"; exit 1; }
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" --dyn-syms so/lib/libmain.so | grep -c "Java_com_dbc14_volvisionmods_WdActivity_" | tee n.txt
+          [ "$(cat n.txt)" -ge 10 ] || { echo "JNI names missing"; exit 1; }
+          BT=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1); "$BT/aapt2" dump badging $APK | head -3
+      - name: Store
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          VER=$(grep -o 'versionName = "[^"]*"' android/app/build.gradle.kts | cut -d'"' -f2)
+          cp android/app/build/outputs/apk/release/app-release.apk "DBC14Android-$VER.apk"; sha256sum "DBC14Android-$VER.apk" > SHA256.txt
+          cp so/libmain-symbols.so libmain-symbols-$VER.so 2>/dev/null || true
+          if [ "$RELEASE" = "true" ]; then
+            [ "$SIGNED" = "1" ] || { echo "::error::A release needs the permanent signing key, or installed apps cannot update to it."; exit 1; }
+            if gh release view "v$VER" >/dev/null 2>&1; then echo "::error::v$VER is already released: raise versionName first."; exit 1; fi
+            awk -v v="## v$VER" '$0==v{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.txt
+            [ -s notes.txt ] || echo "Don Bradman Cricket 14 Android port $VER" > notes.txt
+            gh release create "v$VER" "DBC14Android-$VER.apk" SHA256.txt --target "$GITHUB_SHA" --latest --title "DBC14 Android $VER" --notes-file notes.txt
+          else
+            gh release create "build-${{ github.run_number }}" "DBC14Android-$VER.apk" SHA256.txt --prerelease --target "$GITHUB_SHA" \
+              --title "Test build ${{ github.run_number }} ($VER)" --notes "Test build of $VER, not a release: installed apps are not told about it."
+          fi

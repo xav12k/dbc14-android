@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android's game modes: the phone may use its own profile for "performance" and "battery saver", but not make the picture smaller or
+     limit the frame rate behind the app's back: it does both itself. (Idea: SilksongAndroid, MIT) -->
+<game-mode-config xmlns:android="http://schemas.android.com/apk/res/android"
+    android:supportsBatteryGameMode="true"
+    android:supportsPerformanceGameMode="true"
+    android:allowGameDownscaling="false"
+    android:allowGameFpsOverride="false" />

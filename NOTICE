@@ -1,0 +1,33 @@
+Don Bradman Cricket 14 Android port (PC version): the GALVAN Android port's app on the Fire Pro Wrestling World Android port's runtime
+Copyright (C) 2026 Shadow Xavier (https://volvisionmods.com)
+
+This program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public
+License as published by the Free Software Foundation, version 3 (see LICENSE), with the additional terms below.
+It comes WITHOUT ANY WARRANTY.
+
+Additional terms under section 7 of the GNU GPL version 3
+ (b) Credit has to stay. Every copy and every changed version, as source or as an app, must keep this file, and an app must
+     show the line "Android port made by Shadow Xavier" where its user can read it (for example in its launcher or about page).
+ (c) A changed version must say plainly that it is changed and by whom, and must not be presented as the original.
+ (e) No right is given to use the names Shadow Xavier or Volvision Mods for advertising a changed version.
+
+Where parts come from (their own terms and notices stay in force for them)
+ - github.com/zwaetschge/watch-dogs-android and resident-evil-2-android contributors: runtime, translator, launcher base.
+   MIT License, text in LICENSES/MIT-watch-dogs-android.txt.
+ - BelmanteGu (UltraStreetFighterIVPCRecomp): the 32-bit runtime (runtime/) starts from his work, used with his permission.
+   For other uses of it ask him.
+ - DXVK source: dxvk-native 1.9.2b as patched for mobile GPUs in github.com/ttom795/Skyrim_Android (zlib), fetched by
+   gfx/fetch_dxvk.sh, with our patches in gfx/patches.
+   The model it runs is not included: MAKO FG by Eugenio Segala, CC BY-NC 4.0 (non-commercial use only), which the app
+   downloads from its author's page when the player turns frame generation on; or the player's own Lossless Scaling.
+ - dxvk-mali-android (github.com/brayan6264/dxvk-mali-android, zlib) and DXVK-Sarek: no code, but the cause of black pictures on Mali
+   (textures read as zero because of DXVK's bound check).
+ - Ideas, no code: github.com/deivid22srk/Ultimate_Spider_Man_Android (another driver after a crash), github.com/VinTeRuS/outlast-re
+   (no address tests), github.com/almost-drowned-rat/Grand-Theft-Auto-2-Recompiled-Android (MIT; a size for each touch button, a grid).
+ - FF7Recomp for Android (github.com/bhuiyah/ff7-recomp-android, GPL-3.0): no code, but two of its findings: small descriptor
+   pools (gfx/dxvk/prepare.py) and handing a crash on to Android for its report (android/native/android_main.c, LastExits.java).
+ - Cranelift, iced-x86, DXVK-Native, SDL3, libadrenotools, Turnip and others: THIRD_PARTY_NOTICES.md.
+ - Launcher fonts Anton and Fira Sans: SIL Open Font License.
+
+Rooftops & Alleys: The Parkour Game belongs to its makers. This port is not made or endorsed by them. No game files are
+included, and none may be added.

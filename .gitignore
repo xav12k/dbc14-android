@@ -1,29 +1,32 @@
-# Local Xbox 360 game files and extracted content
-*.iso
-*.xex
-*.xcp
-/game/
-/port/assets/
-
-# Local manifest points to the user's own XEX; a portable template is tracked instead.
-/port/dbc14_manifest.toml
-
-# Generated code, build products, and local SDK checkout
-/port/generated/default/
-/port/generated/native/
-/port/out/
-/port/build/
-/build/
-/dist/
-/recomp/
-/work/
-CMakeUserPresets.json
-
-# Local logs and crash dumps
+build/
+work/
+out/
+ref/
+gen/
+third_party
+third_party/
+jit/target/
+android/.gradle/
+android/build/
+android/app/build/
+android/app/src/main/jniLibs/
+android/app/src/main/assets/aot/
+android/local.properties
+*.apk
+*.so
+*.a
+*.o
+*.exe
+*.dll
+*.pak
+*.keystore
+*.jks
 *.log
-*.dmp
-
-# Android build (tools/android/): build output, the SDK checkout, libadrenotools fetched by the build
-/out/
-/port/thirdparty/libadrenotools/
 __pycache__/
+*.pyc
+.DS_Store
+*.p12
+*.pass
+*.key
+private/
+so/

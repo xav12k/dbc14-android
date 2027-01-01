@@ -1,0 +1,25 @@
+# Run workflow: the What's new of a release that is out already is set again from its part of CHANGELOG.md
+# (the app's update pop-up shows the release's text).
+name: Release notes
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, like 0.3.26"
+        required: true
+permissions:
+  contents: write
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ inputs.version }}
+        run: |
+          awk -v v="## v$VER" '$0==v{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.txt
+          [ -s notes.txt ] || { echo "::error::No section ## v$VER in CHANGELOG.md"; exit 1; }
+          cat notes.txt
+          gh release edit "v$VER" --notes-file notes.txt
