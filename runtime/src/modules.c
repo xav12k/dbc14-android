@@ -135,6 +135,9 @@ static uint32_t find_export(const Module *m, const char *name, uint32_t ord) {
 
 static uint32_t load_library(CPU *c, const char *path);
 
+uint32_t hle_data_import(const char *dll, const char *name);
+int hle_replaces_dll(const char *dll);
+uint32_t hle_proc(const char *dll, const char *name);
 static int map_pe(CPU *c, const char *host, Module *m) {
     FILE *f = fopen(host, "rb");
     if (!f) return -1;
@@ -206,6 +209,8 @@ static int map_pe(CPU *c, const char *host, Module *m) {
                 if (nm) snprintf(name, sizeof name, "%s", nm); else snprintf(name, sizeof name, "#%u", ord);
             } else snprintf(name, sizeof name, "%s", STR(base + ent + 2));
             target = o ? find_export(o, ord ? NULL : name, ord) : 0;
+            if (!target) target = hle_data_import(dll, name);          /* a variable (msvcr100's _acmdln, _fmode...) */
+            if (!target && hle_replaces_dll(dll)) target = hle_proc(dll, name);   /* Steam: imported by name */
             if (!target) {
                 target = usf_thunk(dll, name);
                 if (!hle_find(dll, name)) {                   /* the detector: every missing function at once, in one log */

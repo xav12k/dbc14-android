@@ -89,3 +89,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Game
 GALVAN is made by Haez. Ben 10 is a trademark of its owners. This is an independent, unofficial project.
+
+## stb_image
+
+Sean Barrett's stb_image.h (github.com/nothings/stb), fetched at build time. Public domain or MIT, at your choice.

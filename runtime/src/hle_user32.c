@@ -732,3 +732,27 @@ void usf_touch_mouse(int what, float fx, float fy) {
 /* the game shows its mouse pointer (ShowCursor count at 0 or more): a menu */
 int usf_cursor_shown(void);
 int usf_cursor_shown(void) { return cursor_count >= 0; }
+
+/* ANSI window classes (Don Bradman Cricket 14): WNDCLASSEXA has the WNDCLASSEXW layout */
+uint32_t u32_RegisterClassExA(CPU *c, uint32_t a);
+uint32_t u32_RegisterClassExA(CPU *c, uint32_t a) { (void)c; uint32_t p = ARG(0); return reg_class(R32(p + 40), R32(p + 8), R32(p + 4), 0); }
+uint32_t u32_UnregisterClassA(CPU *c, uint32_t a);
+uint32_t u32_UnregisterClassA(CPU *c, uint32_t a) { (void)c; int k = find_class(ARG(0), 0); if (k) classes[k].used = 0; return k != 0; }
+/* DirectInput's keyboard state (DIK codes = set-1 scan codes, 0x80 | code for extended keys) from the keys the game sees */
+void usf_dik_state(uint8_t out[256]);
+void usf_dik_state(uint8_t out[256]) {
+    memset(out, 0, 256);
+    for (uint32_t vk = 1; vk < 256; vk++) if (keys[vk] & 0x80) { uint32_t s = scan_of(vk); if (s) out[(s & 0x7F) | (s & 0x100 ? 0x80 : 0)] = 0x80; }
+}
+/* ToAscii: the character of a key, for letters, digits and space */
+uint32_t u32_ToAscii(CPU *c, uint32_t a);
+uint32_t u32_ToAscii(CPU *c, uint32_t a) {
+    (void)c;
+    uint32_t vk = ARG(0), ch = 0;
+    int shift = keys[0x10] & 0x80;
+    if (vk >= 'A' && vk <= 'Z') ch = shift ? vk : vk + 32;
+    else if ((vk >= '0' && vk <= '9') || vk == ' ' || vk == 0x0D || vk == 0x08) ch = vk;
+    if (!ch) return 0;
+    W16(ARG(3), ch);
+    return 1;
+}

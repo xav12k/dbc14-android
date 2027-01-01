@@ -9,6 +9,7 @@
 #include <strings.h>
 
 #include "hle.h"
+#include "hle_extra.h"
 
 #define K(name, n) uint32_t k32_##name(CPU *c, uint32_t a) __attribute__((weak));
 #define U(name, n) uint32_t u32_##name(CPU *c, uint32_t a) __attribute__((weak));
@@ -38,9 +39,13 @@ static int same_dll(const char *a, const char *b) {
     return la == lb && !strncasecmp(a, b, la);
 }
 
+static const HleImport *const extra[] = {hle_crt, hle_crt_io, hle_more_dlls, hle_d3dx, NULL};
 const HleImport *hle_find(const char *dll, const char *name) {
     for (const HleImport *t = table; t->dll; t++)
         if (same_dll(t->dll, dll) && !strcmp(t->name, name)) return t;
+    for (int k = 0; extra[k]; k++)
+        for (const HleImport *t = extra[k]; t->dll; t++)
+            if ((dll[0] == '*' || same_dll(t->dll, dll)) && !strcmp(t->name, name)) return t;
     /* GetProcAddress on a DLL we know may ask for a function the game did not import: match the name only */
     if (dll[0] == '*')
         for (const HleImport *t = table; t->dll; t++)
@@ -61,6 +66,7 @@ int hle_knows_dll(const char *dll);
 int hle_knows_dll(const char *dll) {
     if (steam_dll(dll)) return 1;
     for (const HleImport *t = table; t->dll; t++) if (same_dll(t->dll, dll)) return 1;
+    for (int k = 0; extra[k]; k++) for (const HleImport *t = extra[k]; t->dll; t++) if (same_dll(t->dll, dll)) return 1;
     return !strcmp(dll, "ntdll.dll") || !strcmp(dll, "xinput1_4.dll");
 }
 uint32_t hle_proc(const char *dll, const char *name);

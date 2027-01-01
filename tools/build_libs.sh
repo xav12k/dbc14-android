@@ -37,10 +37,12 @@ ninja -C "$W/adrenotools" >> "$W/adt.log"
 cp "$W"/adrenotools/src/hook/lib*_hook.so "$W/adrenotools/src/hook/libhook_impl.so" "$OUT/"
 cp "$W/adrenotools/libadrenotools.a" "$W/adrenotools/lib/linkernsbypass/liblinkernsbypass.a" "$OUT/"
 
+# stb_image: PNG/JPEG/TGA/BMP textures for D3DX (runtime/src/hle_d3dx9.c)
+fetch https://github.com/nothings/stb.git 21866938dc8288aec83f31bb02e655a0d3847cd7 "$W/stb"
 O=$W/rt; rm -rf "$O"; mkdir -p "$O"
 CC="$TC/clang --target=aarch64-linux-android$API"
 CF="-O2 -g -fPIC -Wall -Wno-unused-parameter -Wno-bitwise-instead-of-logical -ffp-contract=off -fwrapv -fno-strict-aliasing -D_GNU_SOURCE
-    -Iruntime/include -Iruntime/src -Iruntime/src/d3d9 -I$W/SDL3/include -I$W/adrenotools-src/include"
+    -Iruntime/include -Iruntime/src -Iruntime/src/d3d9 -I$W/SDL3/include -I$W/adrenotools-src/include -I$W/stb"
 export CC CF O
 ls runtime/src/*.c runtime/src/d3d9/*.c | xargs -P "${JOBS:-4}" -I{} sh -c '$CC $CF -c "$1" -o "$O/$(basename "$1" .c).o"' _ {}
 # etcpak: DXT textures as ETC2 on GPUs without DXT (Mali; runtime/src/d3d9/dxvk_bcemu.c)
