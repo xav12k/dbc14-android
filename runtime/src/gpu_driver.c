@@ -46,6 +46,27 @@ static PFN_vkGetInstanceProcAddr open_driver(void) {
     snprintf(trial, sizeof trial, "%s/trial", root);
     snprintf(failed, sizeof failed, "%s/failed", root);
     void *lib = NULL;
+    /* the GALVAN app's choice of a driver zip of the player's (VulkanDriverManager.java): its folder and library */
+    const char *cm = getenv("WD_VK_DRIVER"), *cdir = getenv("WD_VK_DRIVER_DIR"), *clib = getenv("WD_VK_DRIVER_LIB");
+    if (cm && !strcmp(cm, "custom") && cdir && clib) {
+        char dir[600], hooks[512] = "";
+        snprintf(dir, sizeof dir, "%s/", cdir);
+        Dl_info me;
+        if (dladdr((void *)open_driver, &me) && me.dli_fname) {
+            snprintf(hooks, sizeof hooks, "%s", me.dli_fname);
+            char *sl = strrchr(hooks, '/');
+            if (sl) sl[1] = 0;
+        }
+        lib = adrenotools_open_libvulkan(RTLD_NOW, ADRENOTOOLS_DRIVER_CUSTOM, NULL, hooks, dir, clib, NULL, NULL);
+        if (lib) {
+            custom = 1;
+            snprintf(name, sizeof name, "%s", getenv("WD_VK_DRIVER_NAME") ? getenv("WD_VK_DRIVER_NAME") : clib);
+            snprintf(dir_part, sizeof dir_part, "%s", cdir);
+            fprintf(stderr, "usf: gpu driver of the player's: %s (%s)\n", name, clib);
+            return (PFN_vkGetInstanceProcAddr)dlsym(lib, "vkGetInstanceProcAddr");
+        }
+        fprintf(stderr, "usf: gpu driver %s could not be opened (%s): the system's instead\n", clib, dlerror());
+    }
     FILE *f = getenv("USF_GPU_DRIVER") && !strcmp(getenv("USF_GPU_DRIVER"), "system") ? NULL : fopen(selected, "r");   /* (tests) */
     if (f) {
         char folder[128] = "", file[128] = "";
